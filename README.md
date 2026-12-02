@@ -5,6 +5,15 @@ A probablistic few-shot learning method to detect compromised IoT devices within
 
 ## Dataset
 
+## Sliding time window
+- One of the hyperparameters in the ML is the sliding time window.
+- This changes the timescale of the CSV entries.
+- We used the CICIoT2023 dataset's example code to facilitate this.
+- To replicate this yourself, be sure to have installed all of the dependencies in `requirements.txt`.
+- Place the PCAP files you want to use for your dataset (we recommend NOT using all of them!) in `data/PCAP`, then updating the list in `pcap2csv/Generating_dataset.py`
+- Also install `tcpdump` from https://www.tcpdump.org or through your package manager of choice
+- Then, run `pcap2csv/Generating_dataset.py`
+
 ### Download
 We used the CICIoT2023 dataset
 https://www.unb.ca/cic/datasets/iotdataset-2023.html

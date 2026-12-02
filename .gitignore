@@ -225,3 +225,5 @@ __marimo__/
 # DO NOT UPLOAD DATASETS TO GITHUB
 data/
 *.sqlite3
+pcap2csv/output/*.csv
+pcap2csv/split_temp/split_temp*
