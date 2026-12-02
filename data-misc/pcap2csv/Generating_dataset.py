@@ -22,9 +22,6 @@ if __name__ == '__main__':
     
     address = "./"
     
-        
-
-    
     for i in range(len(pcapfiles)):
         lstart = time.time()
         pcap_file = pcapfiles[i]
