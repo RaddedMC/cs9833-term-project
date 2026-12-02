@@ -227,3 +227,4 @@ data/
 *.sqlite3
 pcap2csv/output/*.csv
 pcap2csv/split_temp/split_temp*
+models/*.pt
