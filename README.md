@@ -36,3 +36,8 @@ https://www.unb.ca/cic/datasets/iotdataset-2023.html
 
 - Example Jupyter notebook
 https://cicresearch.ca/IOTDataset/CIC_IOT_Dataset2023/download.php?file=example%2Fexample.ipynb
+
+## Experiments
+
+1. Run `notebook/train1-benign_icmpflood.ipynb` to perform the first experiment of Logistic Regression on benign vs the complete ICMP flood data (~8 GB system RAM needed)
+2. 
