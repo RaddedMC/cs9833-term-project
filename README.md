@@ -39,5 +39,6 @@ https://cicresearch.ca/IOTDataset/CIC_IOT_Dataset2023/download.php?file=example%
 
 ## Experiments
 
-1. Run `notebook/train1-benign_icmpflood.ipynb` to perform the first experiment of Logistic Regression on benign vs the complete ICMP flood data (~8 GB system RAM needed)
-2. 
+1. Run `notebook/train1-benign_icmpflood.ipynb` to perform the first experiment; Logistic Regression on benign vs the complete ICMP flood data (~8 GB free system RAM needed)
+2. Run `notebook/train2-all_logreg.ipynb` to perform the second experiment; Logistic Regression on several different types of data (~10 GB free system RAM needed)
+3. Run `notebook/train3-all_logreg_binary.ipynb` to perform the third experiment; Logistic Regression on several different types of data, but only by classifying between benign and malicious (~10 GB free system RAM needed)
