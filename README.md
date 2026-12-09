@@ -42,4 +42,5 @@ https://cicresearch.ca/IOTDataset/CIC_IOT_Dataset2023/download.php?file=example%
 1. Run `notebook/train1-benign_icmpflood.ipynb` to perform the first experiment; Logistic Regression on benign vs the complete ICMP flood data (~8 GB free system RAM needed)
 2. Run `notebook/train2-many_logreg.ipynb` to perform the second experiment; Logistic Regression on several different types of data (~10 GB free system RAM needed)
 3. Run `notebook/train3-many_logreg_binary.ipynb` to perform the third experiment; Logistic Regression on several different types of data, but only by classifying between benign and malicious (~10 GB free system RAM needed)
-3. Run `notebook/train4-full_logreg_binary.ipynb` to perform the fourth experiment; Logistic Regression on all of the data, but only by classifying between benign and malicious (~?? GB free system RAM needed)
+4. Run `notebook/train4-full_logreg_binary.ipynb` to perform the fourth experiment; Logistic Regression on all of the data, but only by classifying between benign and malicious (~60 GB free system RAM needed)
+    - Part of this insane memory requirement is due to variables not being deleted when they are no longer in use. That's on us!
