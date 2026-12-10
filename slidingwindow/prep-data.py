@@ -1,7 +1,17 @@
 ## IMPORTS ##
+import argparse
 import datetime
 import subprocess
 import os
+
+parser = argparse.ArgumentParser(description="Prepare sliding-window PCAP data.")
+parser.add_argument(
+    "--n-threads",
+    type=int,
+    default=4,
+    help="Maximum concurrent PCAP-to-CSV worker processes (default: 4)",
+)
+args = parser.parse_args()
 
 # Inputs:
 window_size = datetime.timedelta(minutes=30) # If a file does not perfectly align with the split size, drop data that it corresponds with
@@ -64,6 +74,7 @@ for train_file in source_files:
     source_file = source_folder + train_file[0] + "/" + train_file[1]
     target_folder = output_folder + train_file[0] + "/" + train_file[1][:-5]
     os.makedirs(target_folder, exist_ok=True)
+    output_pcap_file = f"{target_folder}/{train_file[1][:-5]}.pcapng"
 
     # Run editcap
     command = [
@@ -71,7 +82,27 @@ for train_file in source_files:
         "-i",
         str(duration_seconds),
         source_file,
-        f"{target_folder}/{train_file[1][:-5]}.pcapng",
+        output_pcap_file,
     ]
     print(" ".join(command))
     subprocess.run(command, check=True)
+
+    for generated_file in sorted(os.listdir(target_folder)):
+        if not generated_file.lower().endswith((".pcap", ".pcapng")):
+            continue
+        generated_file_path = target_folder + "/" + generated_file
+        # Convert to CSV
+        command = [
+            "python",
+            "./pcap2csv/Generating_dataset.py",
+            generated_file_path,
+            "--converted-csv-files-directory",
+            output_folder,
+            "--n-threads",
+            str(args.n_threads),
+        ]
+        print(" ".join(command))
+        subprocess.run(command, check=True)
+
+        # Delete intermediary PCAP
+        os.remove(generated_file_path)

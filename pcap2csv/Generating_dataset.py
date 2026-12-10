@@ -1,49 +1,47 @@
 from Feature_extraction import Feature_extraction
+import argparse
 import time
 import warnings
 warnings.filterwarnings('ignore')
 import os
+import subprocess
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from tqdm import tqdm
-from multiprocessing import Process
-import numpy as np
 import pandas as pd
+
+
+def _extract_features(subpcap_file, csv_file_prefix):
+    Feature_extraction().pcap_evaluation(subpcap_file, csv_file_prefix)
+
 
 if __name__ == '__main__':
 
+    parser = argparse.ArgumentParser(description='Extract CIC IoT features from PCAP files.')
+    parser.add_argument('pcapfiles', nargs='+', help='PCAP files to process')
+    parser.add_argument('--subfiles-size', type=int, default=10, help='Split size in MB (default: 10)')
+    parser.add_argument(
+        '--split-directory',
+        default=tempfile.gettempdir(),
+        help='Parent directory for temporary split PCAP files (default: system temp directory)',
+    )
+    parser.add_argument('--destination-directory', default='./output', help='Temporary output CSV directory')
+    parser.add_argument('--converted-csv-files-directory', default='./csv_files', help='Converted CSV files directory')
+    parser.add_argument('--n-threads', type=int, default=4, help='Maximum concurrent worker processes (default: 4)')
+    args = parser.parse_args()
+    if args.n_threads < 1:
+        parser.error('--n-threads must be at least 1')
+
     start = time.time()
     print("========== CIC IoT feature extraction ==========")
-    
-    # TODO: Place your PCAP files here
-    pcapfiles = [
-        '../data/PCAP/Benign_Final/BenignTraffic.pcap',
-        '../data/PCAP/DDoS-ICMP_Flood/DDoS-ICMP_Flood.pcap',
-        # '../data/PCAP/DDoS-HTTP_Flood/DDoS-HTTP_Flood-.pcap',
-        # '../data/PCAP/DDoS-TCP_Flood/DDoS-TCP_Flood4.pcap',
-        # '../data/PCAP/DDoS-TCP_Flood/DDoS-TCP_Flood7.pcap',
-        # '../data/PCAP/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation15.pcap',
-        # '../data/PCAP/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation8.pcap',
-        # '../data/PCAP/DDoS-UDP_Flood/DDoS-UDP_Flood4.pcap',
-        # '../data/PCAP/DDoS-UDP_Flood/DDoS-UDP_Flood8.pcap',
-        # '../data/PCAP/DDoS-SYN_Flood/DDoS-SYN_Flood3.pcap',
-        # '../data/PCAP/DDoS-SYN_Flood/DDoS-SYN_Flood10.pcap',
-        # '../data/PCAP/DDoS-PSHACK_Flood/DDoS-PSHACK_Flood12.pcap',
-        # '../data/PCAP/DDoS-PSHACK_Flood/DDoS-PSHACK_Flood1.pcap',
-        # '../data/PCAP/DDoS-RSTFINFlood/DDoS-RSTFINFlood2.pcap',
-        # '../data/PCAP/DDoS-RSTFINFlood/DDoS-RSTFINFlood14.pcap',
-        # '../data/PCAP/DDoS-SynonymousIP_Flood/DDoS-SynonymousIP_Flood8.pcap',
-        # '../data/PCAP/DDoS-SynonymousIP_Flood/DDoS-SynonymousIP_Flood5.pcap',
-        # '../data/PCAP/DDoS-UDP_Fragmentation/DDoS-UDP_Fragmentation7.pcap',
-        # '../data/PCAP/DDoS-UDP_Fragmentation/DDoS-UDP_Fragmentation11.pcap',
-        # '../data/PCAP/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation5.pcap',
-        # '../data/PCAP/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation9.pcap',
-        # '../data/PCAP/DDoS-SlowLoris/DDoS-SlowLoris.pcap',
-    ]
-    subfiles_size = 10 # MB
-    split_directory = 'split_temp/'
-    destination_directory = 'output/'
-    converted_csv_files_directory = 'csv_files/'
-    n_threads = 12 # TODO: UPDATE THIS FOR YOUR CPU
-    
+
+    pcapfiles = args.pcapfiles
+    subfiles_size = args.subfiles_size
+    split_directory = args.split_directory
+    destination_directory = args.destination_directory
+    converted_csv_files_directory = args.converted_csv_files_directory
+    n_threads = args.n_threads
+
     address = "./"
     
     for i in range(len(pcapfiles)):
@@ -51,33 +49,32 @@ if __name__ == '__main__':
         pcap_file = pcapfiles[i]
         print(pcap_file)
         print(">>>> 1. splitting the .pcap file.")
-        os.system('tcpdump -r '+ pcap_file +' -w ' + split_directory + 'split_temp -C ' + str(subfiles_size))
-        subfiles = os.listdir(split_directory)
-        print(">>>> 2. Converting (sub) .pcap files to .csv files.")
-        processes = []
+        os.makedirs(destination_directory, exist_ok=True)
         errors = 0
-        
-        subfiles_threadlist = np.array_split(subfiles, (len(subfiles)/n_threads)+1)
-        for f_list in tqdm(subfiles_threadlist):
-            n_processes = min(len(f_list), n_threads)
-            assert n_threads >= n_processes
-            assert n_threads >= len(f_list)
-            processes = []
-            for i in range(n_processes):
-                fe = Feature_extraction()
-                f = f_list[i]
-                subpcap_file = split_directory + f
-                p = Process(target=fe.pcap_evaluation, args=(subpcap_file,destination_directory + f.split('.')[0]))
-                p.start()
-                processes.append(p)
-            for p in processes:
-                p.join()
+
+        os.makedirs(split_directory, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='pcap2csv-', dir=split_directory) as temp_split_directory:
+            split_file_prefix = os.path.join(temp_split_directory, 'split_temp')
+            subprocess.run(
+                ['tcpdump', '-r', pcap_file, '-w', split_file_prefix, '-C', str(subfiles_size)],
+                check=True,
+            )
+            subfiles = os.listdir(temp_split_directory)
+            print(">>>> 2. Converting (sub) .pcap files to .csv files.")
+            if subfiles:
+                subpcap_files = [os.path.join(temp_split_directory, f) for f in subfiles]
+                csv_file_prefixes = [
+                    os.path.join(destination_directory, f.split('.')[0]) for f in subfiles
+                ]
+                with ProcessPoolExecutor(max_workers=min(n_threads, len(subfiles))) as executor:
+                    list(tqdm(
+                        executor.map(_extract_features, subpcap_files, csv_file_prefixes),
+                        total=len(subfiles),
+                    ))
+
         print('The length of subfiles : ', len(subfiles))
         print('The length of destination directory : ', len(os.listdir(destination_directory)))
-     #   assert len(subfiles)==len(os.listdir(destination_directory))
-        print(">>>> 3. Removing (sub) .pcap files.")
-        for sf in subfiles:
-            os.remove(split_directory + sf)
+        print(">>>> 3. Temporary split PCAP files removed.")
 
         print(">>>> 4. Merging (sub) .csv files (summary).")
         
@@ -85,7 +82,7 @@ if __name__ == '__main__':
         mode = 'w'
         for f in tqdm(csv_subfiles):
             try:
-                d = pd.read_csv(destination_directory + f)
+                d = pd.read_csv(os.path.join(destination_directory, f))
                 d.to_csv(pcap_file + '.csv', header=mode=='w', index=False, mode=mode)
                 mode='a'
             except:
@@ -93,7 +90,7 @@ if __name__ == '__main__':
 
         print(">>>> 5. Removing (sub) .csv files.")
         for cf in tqdm(csv_subfiles):
-            os.remove(destination_directory + cf)
+            os.remove(os.path.join(destination_directory, cf))
         print(f'done! ({pcap_file})(' + str(round(time.time()-lstart, 2))+ 's),  total_errors= '+str(errors))
         
     end = time.time()
