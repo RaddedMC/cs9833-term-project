@@ -54,23 +54,24 @@ source_files = [
     ("VulnerabilityScan", "VulnerabilityScan.pcap")
 ]
 output_folder = "./slidingwindow/output/"
-command_string = "editcap -i "
 
 print(f"Beginning conversion for {len(source_files)} files")
 duration_seconds = window_size.seconds
 for train_file in source_files:
     print("Converting " + train_file[1])
-    
-    # Make a folder if one doesn't exist already
-    os.mkdir(output_folder + train_file[0])
-    # Make a subfolder for the specific file
-    os.mkdir(output_folder + train_file[0] + "/" + train_file[1][:-5])
-    
+
     # Set target folder
     source_file = source_folder + train_file[0] + "/" + train_file[1]
     target_folder = output_folder + train_file[0] + "/" + train_file[1][:-5]
-    
+    os.makedirs(target_folder, exist_ok=True)
+
     # Run editcap
-    script = f'{command_string} {duration_seconds} "{source_file}" "{target_folder}/{train_file[1][:-5]}.pcapng"'
-    print(script)
-    subprocess.Popen(script)
+    command = [
+        "editcap",
+        "-i",
+        str(duration_seconds),
+        source_file,
+        f"{target_folder}/{train_file[1][:-5]}.pcapng",
+    ]
+    print(" ".join(command))
+    subprocess.run(command, check=True)

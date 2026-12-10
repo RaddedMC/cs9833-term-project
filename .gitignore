@@ -223,9 +223,8 @@ __marimo__/
 .streamlit/secrets.toml
 
 # DO NOT UPLOAD DATASETS TO GITHUB
-data/
-*.sqlite3
+data/*/
 pcap2csv/output/*.csv
 pcap2csv/split_temp/split_temp*
 models/*.pt
-slidingwindow/output/*.pcapng
+slidingwindow/output/*/*/*.pcapng
