@@ -31,7 +31,7 @@ if __name__ == '__main__':
         help='Parent directory for temporary output CSV files',
     )
     parser.add_argument('--converted-csv-files-directory', default='./csv_files', help='Converted CSV files directory')
-    parser.add_argument('--n-threads', type=int, default=4, help='Maximum concurrent worker processes (default: 4)')
+    parser.add_argument('--n-threads', type=int, default=12, help='Maximum concurrent worker processes (default: 12)')
     args = parser.parse_args()
     if args.n_threads < 1:
         parser.error('--n-threads must be at least 1')
@@ -65,19 +65,26 @@ if __name__ == '__main__':
                 prefix='pcap2csv-',
                 dir=split_directory,
             ) as temp_split_directory:
-                split_file_prefix = os.path.join(temp_split_directory, 'split_temp')
+                normalized_pcap_file = os.path.join(temp_split_directory, 'input.pcap')
                 subprocess.run(
-                    ['tcpdump', '-r', pcap_file, '-w', split_file_prefix, '-C', str(subfiles_size)],
+                    ['editcap', '-F', 'pcap', pcap_file, normalized_pcap_file],
                     check=True,
                 )
-                subfiles = os.listdir(temp_split_directory)
+                split_files_directory = os.path.join(temp_split_directory, 'split_files')
+                os.mkdir(split_files_directory)
+                split_file_prefix = os.path.join(split_files_directory, 'split_temp')
+                subprocess.run(
+                    ['tcpdump', '-r', normalized_pcap_file, '-w', split_file_prefix, '-C', str(subfiles_size)],
+                    check=True,
+                )
+                subfiles = os.listdir(split_files_directory)
                 print(">>>> 2. Converting (sub) .pcap files to .csv files.")
                 if len(subfiles) == 1:
-                    subpcap_file = os.path.join(temp_split_directory, subfiles[0])
+                    subpcap_file = os.path.join(split_files_directory, subfiles[0])
                     csv_file_prefix = os.path.join(temp_csv_directory, subfiles[0].split('.')[0])
                     feature_results = [_extract_features(subpcap_file, csv_file_prefix)]
                 elif subfiles:
-                    subpcap_files = [os.path.join(temp_split_directory, f) for f in subfiles]
+                    subpcap_files = [os.path.join(split_files_directory, f) for f in subfiles]
                     csv_file_prefixes = [
                         os.path.join(temp_csv_directory, f.split('.')[0]) for f in subfiles
                     ]
