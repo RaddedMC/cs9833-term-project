@@ -42,4 +42,6 @@ https://www.unb.ca/cic/datasets/iotdataset-2023.html
 4. Run `notebook/train4-full_logreg_binary.ipynb` to perform the fourth experiment; Logistic Regression on all of the data, but only by classifying between benign and malicious (~60 GB free system RAM needed)
     - Part of this insane memory requirement is due to variables not being deleted when they are no longer in use. That's on us!
 5. Run `notebook/train5-custom_logreg_binary.ipynb` to perform the fifth experiment; Logistic regression on the custom list of data which we will use for the sliding window experiment (~10 GB free system RAM needed)
-6. Run `slidingwindow/prep-data.py` to prepare the sliding window data
+6. Run `slidingwindow/prep-data.py` to prepare the sliding window data. This takes a while!
+    - Use the `window_size` option to select your window size. We chose 5, 15, and 30 minutes.
+7. Run `notebook/train6-sliding_window.ipynb` to perform training from the generated sliding window .CSV data.
