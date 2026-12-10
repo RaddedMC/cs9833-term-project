@@ -1,6 +1,7 @@
 import dpkt
 import pandas as pd
 import json
+import os
 from scapy.all import *
 from Communication_features import Communication_wifi, Communication_zigbee
 from Connectivity_features import Connectivity_features_basic, Connectivity_features_time, \
@@ -465,7 +466,14 @@ class Feature_extraction():
                 count_rows+=1
                 
  
+        f.close()
         processed_df = pd.DataFrame(base_row)
+        if processed_df.empty:
+            if count == 0:
+                os.remove(pcap_file)
+                return False
+            raise ValueError(f"No feature rows were extracted from {count} packets in {pcap_file}")
+
         # summary
         last_row = 0
         #if(len(processed_df)%2==0):

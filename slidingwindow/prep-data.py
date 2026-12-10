@@ -3,6 +3,7 @@ import argparse
 import datetime
 import subprocess
 import os
+import sys
 
 parser = argparse.ArgumentParser(description="Prepare sliding-window PCAP data.")
 parser.add_argument(
@@ -75,27 +76,66 @@ for train_file in source_files:
     target_folder = output_folder + train_file[0] + "/" + train_file[1][:-5]
     os.makedirs(target_folder, exist_ok=True)
     output_pcap_file = f"{target_folder}/{train_file[1][:-5]}.pcapng"
+    completion_marker = os.path.join(target_folder, ".prep-data-complete")
 
-    # Run editcap
-    command = [
-        "editcap",
-        "-i",
-        str(duration_seconds),
-        source_file,
-        output_pcap_file,
+    existing_files = sorted(os.listdir(target_folder))
+    generated_pcaps = [
+        filename for filename in existing_files
+        if filename.lower().endswith((".pcap", ".pcapng"))
     ]
-    print(" ".join(command))
-    subprocess.run(command, check=True)
+    existing_csvs = [
+        filename for filename in existing_files
+        if filename.lower().endswith((".pcap.csv", ".pcapng.csv"))
+    ]
+    completed_csvs = [
+        filename for filename in existing_csvs
+        if os.path.isfile(os.path.join(target_folder, filename))
+        and os.path.getsize(os.path.join(target_folder, filename)) > 0
+    ]
 
-    for generated_file in sorted(os.listdir(target_folder)):
-        if not generated_file.lower().endswith((".pcap", ".pcapng")):
-            continue
-        generated_file_path = target_folder + "/" + generated_file
-        # Convert to CSV
+    if not generated_pcaps and os.path.isfile(completion_marker):
+        print(f"Already converted; skipping {train_file[1]}")
+        continue
+
+    if not generated_pcaps and existing_csvs and len(completed_csvs) == len(existing_csvs):
+        print(f"Already converted; skipping {train_file[1]}")
+        with open(completion_marker, "w"):
+            pass
+        continue
+
+    if not generated_pcaps:
         command = [
-            "python",
+            "editcap",
+            "-i",
+            str(duration_seconds),
+            source_file,
+            output_pcap_file,
+        ]
+        print(" ".join(command))
+        subprocess.run(command, check=True)
+        generated_pcaps = sorted(
+            filename for filename in os.listdir(target_folder)
+            if filename.lower().endswith((".pcap", ".pcapng"))
+        )
+        if not generated_pcaps:
+            raise RuntimeError(f"editcap did not generate any PCAP files for {source_file}")
+    else:
+        print(f"Resuming {train_file[1]} with {len(generated_pcaps)} pending PCAP files")
+
+    pending_pcaps = []
+    for generated_file in generated_pcaps:
+        generated_file_path = os.path.join(target_folder, generated_file)
+        generated_csv_path = generated_file_path + ".csv"
+        if os.path.isfile(generated_csv_path) and os.path.getsize(generated_csv_path) > 0:
+            os.remove(generated_file_path)
+            continue
+        pending_pcaps.append(generated_file_path)
+
+    if pending_pcaps:
+        command = [
+            sys.executable,
             "./pcap2csv/Generating_dataset.py",
-            generated_file_path,
+            *pending_pcaps,
             "--converted-csv-files-directory",
             output_folder,
             "--n-threads",
@@ -104,5 +144,21 @@ for train_file in source_files:
         print(" ".join(command))
         subprocess.run(command, check=True)
 
-        # Delete intermediary PCAP
-        os.remove(generated_file_path)
+        for generated_file_path in pending_pcaps:
+            generated_csv_path = generated_file_path + ".csv"
+            if os.path.isfile(generated_csv_path) and os.path.getsize(generated_csv_path) > 0:
+                print(f"Created {generated_csv_path}")
+            else:
+                if os.path.exists(generated_csv_path):
+                    os.remove(generated_csv_path)
+                print(f"Empty capture deleted: {generated_file_path}")
+            if os.path.exists(generated_file_path):
+                os.remove(generated_file_path)
+
+    remaining_pcaps = [
+        filename for filename in os.listdir(target_folder)
+        if filename.lower().endswith((".pcap", ".pcapng"))
+    ]
+    if not remaining_pcaps:
+        with open(completion_marker, "w"):
+            pass
