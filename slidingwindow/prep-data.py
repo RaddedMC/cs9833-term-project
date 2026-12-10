@@ -9,7 +9,7 @@ parser = argparse.ArgumentParser(description="Prepare sliding-window PCAP data."
 parser.add_argument(
     "--n-threads",
     type=int,
-    default=4,
+    default=11,
     help="Maximum concurrent PCAP-to-CSV worker processes (default: 4)",
 )
 args = parser.parse_args()

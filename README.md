@@ -44,4 +44,4 @@ https://www.unb.ca/cic/datasets/iotdataset-2023.html
 5. Run `notebook/train5-custom_logreg_binary.ipynb` to perform the fifth experiment; Logistic regression on the custom list of data which we will use for the sliding window experiment (~10 GB free system RAM needed)
 6. Run `slidingwindow/prep-data.py` to prepare the sliding window data. This takes a while!
     - Use the `window_size` option to select your window size. We chose 5, 15, and 30 minutes.
-7. Run `notebook/train6-sliding_window.ipynb` to perform training from the generated sliding window .CSV data.
+7. Run `notebook/train6-sliding_window.ipynb` to perform training from the generated sliding window .CSV data. It uses chunked CSV reads and a temporary disk-backed cache to keep RAM use low, so ensure sufficient free disk space.
