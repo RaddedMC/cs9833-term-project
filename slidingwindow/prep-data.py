@@ -9,13 +9,13 @@ parser = argparse.ArgumentParser(description="Prepare sliding-window PCAP data."
 parser.add_argument(
     "--n-threads",
     type=int,
-    default=4,
+    default=32,
     help="Maximum concurrent PCAP-to-CSV worker processes (default: 4)",
 )
 args = parser.parse_args()
 
 # Inputs:
-window_size = datetime.timedelta(minutes=30) # If a file does not perfectly align with the split size, drop data that it corresponds with
+window_size = datetime.timedelta(minutes=5) # If a file does not perfectly align with the split size, drop data that it corresponds with
 source_folder = "./data/PCAP/"
 source_files = [
     ("Benign_Final", "BenignTraffic.pcap"),
